@@ -89,14 +89,14 @@ A symbolic link makes the Claude skills directory point to your cloned repo fold
 Remove-Item -Recurse -Force "$env:USERPROFILE\.claude\skills"
 ```
 
-Then **open a new PowerShell window as Administrator** (right-click the Start button → "Windows PowerShell (Admin)" or "Terminal (Admin)") and run:
+Then create a junction (a folder-level link that needs no Administrator rights):
 ```powershell
 # Replace the -Target path with the actual path where you cloned the repo in step 2
-New-Item -ItemType SymbolicLink `
+New-Item -ItemType Junction `
   -Path "$env:USERPROFILE\.claude\skills" `
   -Target "C:\Users\<windows-username>\Documents\Claude-Skills"
 ```
-> Administrator rights are required because Windows restricts who can create symbolic links.
+> Prefer a true symbolic link? Run the same command with `-ItemType SymbolicLink` from an Administrator PowerShell — Windows restricts who can create symbolic links, but junctions have no such restriction.
 
 **macOS / Linux** — open Terminal:
 ```bash
