@@ -1,6 +1,6 @@
 ---
 name: doc-code-verification
-description: Audit docs against code. Auto-discovers docs if no scope is provided; report-only by default.
+description: Audit project documentation against the actual code and report mismatches, overstatements, and undocumented behaviour. Use when the user asks whether docs or the README are accurate, stale, or out of sync with the implementation, or after a large refactor when docs may have drifted. Auto-discovers docs if no scope is provided; report-only by default.
 ---
 
 # Doc ↔ Code Verification
@@ -92,7 +92,7 @@ Do not rewrite large sections unnecessarily.
 
 ## Output format
 
-Use this structure:
+Use this structure. Omit any section with no findings — do not pad the report with empty sections.
 
 ### Summary
 
@@ -136,9 +136,9 @@ List cases where intent is unclear or code may need to change instead of docs.
 
 Only include if the user asked for edits or if there are high-confidence safe fixes worth summarising.
 
-## Invocation hints for the user
+## Optional scope parameters
 
-Useful optional details the user may provide:
+The user may provide any of these alongside the invocation; honor them when present:
 
 - docs/files to focus on
 - docs/files or folders to exclude
