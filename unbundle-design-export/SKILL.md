@@ -15,7 +15,7 @@ project/
 ├── css/
 │   └── app.css   <- all extracted styles
 └── fonts/
-    ├── inter-1.woff2
+    ├── font-1.woff2
     └── ... (all font files)
 ```
 
@@ -25,107 +25,21 @@ The JavaScript in the bundle is Claude Design's own edit-mode overlay (React + a
 
 ## How to perform the extraction
 
-Write the script below to `_extract_bundle.mjs` in the project directory, run it, then delete it. No npm install needed — it uses only Node.js built-ins.
+Run the bundled script, passing the directory that contains the export:
 
-```javascript
-import fs from 'fs';
-import path from 'path';
-import zlib from 'zlib';
-import { fileURLToPath } from 'url';
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-
-// Find the bundle file — accept index.html, index.php, or any .html/.php in cwd
-const candidates = ['index.html', 'index.php'].concat(
-  fs.readdirSync(__dirname).filter(f => /\.(php|html)$/i.test(f))
-);
-const bundleFile = candidates.find(f => {
-  const p = path.join(__dirname, f);
-  if (!fs.existsSync(p)) return false;
-  const content = fs.readFileSync(p, 'utf8');
-  return content.includes('__bundler/manifest');
-});
-if (!bundleFile) throw new Error('No Claude Design bundle found in ' + __dirname);
-
-const src = fs.readFileSync(path.join(__dirname, bundleFile), 'utf8');
-console.log('Bundle file:', bundleFile, '(' + (src.length / 1024).toFixed(0) + ' KB)');
-
-// Parse manifest
-const manifestMatch = src.match(/<script type="__bundler\/manifest">([\s\S]*?)<\/script>/);
-if (!manifestMatch) throw new Error('No manifest found');
-const manifest = JSON.parse(manifestMatch[1]);
-
-function decode(entry) {
-  const buf = Buffer.from(entry.data, 'base64');
-  return entry.compressed ? zlib.gunzipSync(buf) : buf;
-}
-
-// Extract fonts
-fs.mkdirSync(path.join(__dirname, 'fonts'), { recursive: true });
-const uuidToFont = {};
-let fontIndex = 1;
-for (const [uuid, entry] of Object.entries(manifest)) {
-  if (entry.type === 'font/woff2') {
-    const name = `inter-${fontIndex++}.woff2`;
-    fs.writeFileSync(path.join(__dirname, 'fonts', name), decode(entry));
-    uuidToFont[uuid] = `fonts/${name}`;
-    console.log('Font:', name);
-  }
-}
-
-// Parse template (it is JSON-encoded)
-const templateMatch = src.match(/<script type="__bundler\/template">([\s\S]*?)<\/script>/);
-if (!templateMatch) throw new Error('No template found');
-let html = JSON.parse(templateMatch[1].trim());
-
-// Replace UUID font references with relative paths
-for (const [uuid, fontPath] of Object.entries(uuidToFont)) {
-  html = html.split(uuid).join(fontPath);
-}
-
-// Extract <style> blocks into css/app.css
-fs.mkdirSync(path.join(__dirname, 'css'), { recursive: true });
-const styleBlocks = [];
-html = html.replace(/<style[^>]*>([\s\S]*?)<\/style>/gi, (_, css) => {
-  styleBlocks.push(css);
-  return '';
-});
-const css = styleBlocks.join('\n\n');
-fs.writeFileSync(path.join(__dirname, 'css', 'app.css'), css);
-console.log('CSS:', (css.length / 1024).toFixed(1) + ' KB');
-
-// Strip all <script> tags (Claude Design runtime — not user content)
-html = html.replace(/<script[\s\S]*?<\/script>/gi, '');
-
-// Remove Google Fonts preconnect hints (no longer needed)
-html = html.replace(/<link[^>]*fonts\.googleapis[^>]*>/gi, '');
-html = html.replace(/<link[^>]*fonts\.gstatic[^>]*>/gi, '');
-
-// Inject CSS link in <head>
-html = html.replace(/<\/head>/i, '  <link rel="stylesheet" href="css/app.css">\n</head>');
-
-// Write output — overwrite the bundle file with clean HTML
-fs.writeFileSync(path.join(__dirname, bundleFile), html);
-console.log('Output HTML:', (html.length / 1024).toFixed(1) + ' KB');
-console.log('Done. Script tags remaining:', (html.match(/<script/gi) || []).length);
-```
-
-Run it:
 ```bash
-node _extract_bundle.mjs
+node <path-to-this-skill>/scripts/extract_bundle.mjs <project-directory>
 ```
 
-**If the script exits with an error:** stop immediately. Do not delete `_extract_bundle.mjs`. Report the full error output to the user and wait for instructions.
+No npm install needed — the script uses only Node.js built-ins. It:
 
-Only if the script succeeds: **immediately** delete the temporary script.
-```bash
-# Windows
-del _extract_bundle.mjs
-# macOS/Linux
-rm _extract_bundle.mjs
-```
+- locates the bundle file in the project directory (`index.html`, `index.php`, or any `.html`/`.php` file containing a `__bundler/manifest` block)
+- backs up the original bundle to `_original_bundle<ext>.bak` before touching it
+- decodes the fonts into `fonts/` and the styles into `css/app.css`
+- strips the Claude Design runtime `<script>` tags and Google Fonts preconnect hints
+- overwrites the bundle file with clean static HTML that links `css/app.css`
 
-Verify the deletion succeeded (e.g. confirm the file no longer exists) before proceeding.
+**If the script exits with an error:** stop immediately. Do not delete the backup file. Report the full error output to the user and wait for instructions.
 
 ---
 
@@ -133,20 +47,17 @@ Verify the deletion succeeded (e.g. confirm the file no longer exists) before pr
 
 **The task is not complete until every item on this list is verified.** Each item must be confirmed by actively reading or inspecting the relevant file — do not assume correctness based on the extraction script having run without errors. Complete any unmet item before reporting success.
 
-- [ ] **Temp script deleted**: confirm `_extract_bundle.mjs` does not exist in the project directory by checking for it explicitly
 - [ ] **CSS link present**: read the output HTML file and confirm it contains `<link rel="stylesheet" href="css/app.css">` inside `<head>`
 - [ ] **CSS non-empty**: read `css/app.css` and confirm it contains actual CSS rules (not an empty or whitespace-only file)
 - [ ] **Fonts extracted**: list the `fonts/` directory and confirm at least one `.woff2` file is present
 - [ ] **No script tags**: read the output HTML file and confirm it contains zero `<script` occurrences — if any remain, resolve them per the Troubleshooting section before proceeding
-- [ ] **No other temp files**: confirm no other files written during this run (e.g. intermediate files, renamed copies) remain in the project directory
-
-If any item is not yet true, complete it before finishing.
+- [ ] **Backup removed last**: only after every item above has passed, delete the `_original_bundle*.bak` file from the project directory. If any check failed, keep the backup — it is the only remaining copy of the original export — and report the failure instead.
 
 ---
 
 ## Troubleshooting
 
-**"No Claude Design bundle found"** — The file may be named differently. Check that `__bundler/manifest` appears in the file. Pass the filename explicitly by editing the `bundleFile` constant.
+**"No Claude Design bundle found"** — The file may be named differently. Check that `__bundler/manifest` appears in the file, then pass the filename explicitly as a second argument: `node <path-to-this-skill>/scripts/extract_bundle.mjs <project-directory> <bundle-filename>`.
 
 **Script tags remain after extraction** — Read the HTML file and list every remaining `<script>` tag. Show the list to the user and ask explicitly whether each should be kept or removed. Do not decide independently. Do not mark the task complete until the user has answered and the appropriate action has been taken.
 
