@@ -1,6 +1,6 @@
 ---
 name: test-coverage-audit
-description: Audit test coverage and identify meaningful gaps. Auto-discovers tests/docs/code if no scope is provided; report-only by default.
+description: Audit test coverage and identify meaningful gaps worth closing. Use when the user asks how well the project is tested, whether a feature has test coverage, what tests are missing, or wants a test plan after new features land. Auto-discovers tests/docs/code if no scope is provided; report-only by default.
 ---
 
 # Test Coverage Audit
@@ -114,7 +114,7 @@ Consider coverage for:
 
 ## Output format
 
-Use this structure:
+Use this structure. Omit any section with no findings — do not pad the report with empty sections.
 
 ### Summary
 
@@ -166,9 +166,9 @@ List anything unclear after reviewing the code, docs, and tests.
 
 Only include questions that affect test strategy or implementation.
 
-## Invocation hints for the user
+## Optional scope parameters
 
-Useful optional details the user may provide:
+The user may provide any of these alongside the invocation; honor them when present:
 
 - feature area to focus on
 - files/docs/plans to include

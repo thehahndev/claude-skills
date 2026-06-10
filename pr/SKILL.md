@@ -1,9 +1,13 @@
 ---
 name: pr
-description: Create a branch name, short commit message, and pull request title and description.
+description: Create a branch name, short commit message, and pull request title and description. Use when the user asks to open or prepare a PR, write a commit message, or name a branch for the current changes.
 ---
 
 Inspect the current branch's staged changes, unstaged changes, and untracked files to understand what has changed. Then produce a semantic branch name, a Conventional Commits message, and a pull request title and description.
+
+Also check the recent `git log` — if the repository's history already follows different conventions (different prefixes, types, or message style), prefer the repository's conventions over the defaults below.
+
+Use only read-only git commands (`git status`, `git diff`, `git log`). Do not create branches, commits, or pull requests — output the suggestions for the user to apply.
 
 # Branch prefix conventions
 
@@ -18,6 +22,8 @@ Inspect the current branch's staged changes, unstaged changes, and untracked fil
 | `test/` | tests only |
 | `ci/` | CI/CD pipeline changes |
 | `chore/` | maintenance (deps, tooling, config) |
+
+After the prefix, the branch name is lowercase, hyphen-separated, and short (roughly 2–5 words), e.g. `feature/add-checklist-search`.
 
 # Commit message — Conventional Commits format
 

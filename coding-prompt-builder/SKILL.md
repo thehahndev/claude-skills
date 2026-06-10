@@ -94,6 +94,10 @@ Recommendation:
 - Plan mode:
 - Main assumption or risk:
 
+## Output format
+
+Present the final coding-agent prompt in a single fenced code block so it is easy to copy. The Recommendation block is advice for the user, not part of the prompt — keep it outside the code block.
+
 ## Example behaviour
 
 User:
@@ -105,5 +109,4 @@ Before I draft the prompt, I need two details:
 2. Which test command should it run, or should I default to `php artisan test`?
 
 Bad response:
-[leave this blank for the coding agent]
-Always show the prompt in a fenced code block...
+A prompt containing placeholders such as "[leave this blank for the coding agent]" for the user to fill in.
